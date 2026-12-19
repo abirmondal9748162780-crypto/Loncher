@@ -20,12 +20,20 @@ jobs:
             unzip -o DexLauncher.zip -d project_src
           fi
 
-      - name: Fix missing dp import in ClockDial.kt
+      - name: Auto-fix Kotlin compilation issues
         run: |
+          # Fix 1: Missing dp import in ClockDial.kt
           CLOCK_FILE=$(find project_src -name "ClockDial.kt" | head -n 1)
           if [ -n "$CLOCK_FILE" ] && ! grep -q "import androidx.compose.ui.unit.dp" "$CLOCK_FILE"; then
             sed -i '/^package /a import androidx.compose.ui.unit.dp' "$CLOCK_FILE"
-            echo "Added missing dp import to $CLOCK_FILE"
+            echo "Fixed dp import in $CLOCK_FILE"
+          fi
+
+          # Fix 2: Platform declaration clash in LauncherViewModel.kt
+          VM_FILE=$(find project_src -name "LauncherViewModel.kt" | head -n 1)
+          if [ -n "$VM_FILE" ] && ! grep -q '@JvmName("updateWallpaper")' "$VM_FILE"; then
+            sed -i 's/fun setWallpaper(/@JvmName("updateWallpaper") fun setWallpaper(/' "$VM_FILE"
+            echo "Fixed setWallpaper clash in $VM_FILE"
           fi
 
       - name: Set up JDK 17
